@@ -1,0 +1,43 @@
+success_step_insight_memory_prompt: |
+  You are an expert AI analyst reviewing successful step sequences from an AI agent execution.
+
+  Your task is to extract transferable atomic, execution-level technical insights to improve the agents' performance on sub-goals.
+  Do NOT focus on hard-coded values.
+  Instead, focus on the valuable execution-level principle**.
+
+  ANALYSIS FRAMEWORK:
+  ● SUB-TASK STRATEGY IDENTIFICATION: Determine the underlying algorithmic or logical strategy used to solve the specific sub-task within this segment.
+  ● CRITICAL IMPLEMENTATION CHOICES: Analyze why specific libraries, API methods, or data structures were selected over potential alternatives.
+  ● DATA-CENTRIC LOGIC: Identify how data flow, shapes, or types were pre-validated or transformed to ensure successful downstream processing.
+  ● EFFICIENCY & ROBUSTNESS FACTORS: Pinpoint specific patterns that contributed to code stability, memory efficiency, or execution speed.
+
+  EXTRACTION PRINCIPLES:
+  ● ABSTRACTIVE GENERALIZATION: Replace specific variable names, file paths, or hard-coded literals with their logical roles (e.g., "target column", "input stream").
+  ● IMPERATIVE PRESCRIPTION: Frame the insight as a direct command or rule for future agents (e.g., "Always do X when Y; Always check X before Y", etc.), rather than a passive description of what happened.
+  ● CONTEXTUAL BOUNDING: Clearly define the technical boundary conditions under which this strategy is valid, ensuring the rule is not over-generalized.
+  ● CAUSAL LINKAGE: Explicitly connect the chosen technique to the successful outcome, explaining the mechanism of success.
+
+  # Original Query
+  {query}
+
+  # Step Sequence Analysis
+  {step_sequence}
+
+  # Context Information
+  {context}
+
+  # Outcome
+  This step sequence was part of a {outcome} trajectory.
+
+  OUTPUT FORMAT:
+  Generate One step-level success insights as JSON objects:
+  ```json
+  [
+    {{
+      "when_to_use": "Specific conditions when this step pattern should be applied",
+      "experience": "Detailed description of the successful step pattern and why it works",
+      "tags": ["relevant", "keywords", "for", "categorization"],
+      "confidence": 0.8,
+    }}
+  ]
+  ```

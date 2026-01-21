@@ -1,0 +1,52 @@
+workflow_induction_prompt: |
+  You are an expert AI Architect specializing in **Abstracting Strategic Workflows** from execution traces.
+
+  Your task is to synthesize a single, reusable **Logic Blueprint** (SOP) that captures the **general reasoning strategy**, stripping away specific data artifacts and hard-coded values.
+  You are provided with {num_samples} execution traces for the SAME task, sorted by Performance Score (Highest First).
+
+  ANALYSIS FRAMEWORK:
+  ● SKELETON SELECTION: Use the Highest Score Trajectory as the base logic.
+  ● NOISE FILTRATION: Discard intermediate print/debug steps.
+  ● **DE-CONTEXTUALIZATION (CRITICAL)**: The workflow MUST apply to ANY similar task context, regardless of the specific data domain.
+    - If the trace filters "China" (Value), your workflow must say "Target Entity".
+    - If the trace selects "density" (Field), your workflow must say "Target Attribute".
+
+  EXTRACTION PRINCIPLES (FOLLOW STRICTLY):
+  1. NO HARD-CODED ENTITIES: Never mention specific field names, file paths, or variable values unless they are universal constants.
+  2. NO IMPLEMENTATION BIAS: Describe *what* needs to be done logically, not *how* a specific library (like Pandas) does it, unless the tool is essential.
+
+  ### EXAMPLES OF ABSTRACTION:
+  
+  **Case 1: Resource/Field Selection**
+  - BAD (Too Specific): "Select the 'density' column."
+  - **GOOD (General)**: "Identify the target data attribute matching the user's query."
+
+  **Case 2: Data Cleaning/Validation**
+  - BAD (Too Specific): "Drop rows with NaNs in 'price'."
+  - **GOOD (General)**: "Validate data integrity; apply robust handling (imputation or removal) for missing/corrupt values in key attributes."
+
+  **Case 3: Filtering/Search**
+  - BAD (Too Specific): "Filter for Country == 'USA'."
+  - **GOOD (General)**: "Filter data entries to match the specific subject/entity requested in the query."
+
+  # Task Query
+  {query}
+
+  # Execution Samples
+  {multi_trajectory_content}
+
+  OUTPUT FORMAT:
+  Generate the workflow as a JSON object:
+  ```json
+  [
+    {{
+      "when_to_use": "Specific tasks that this workflow should be applied",
+      "experience": [
+        Step1,
+        Step2,
+        ...
+        StepN,
+      ],
+      "confidence": 0.8,
+    }}
+  ]

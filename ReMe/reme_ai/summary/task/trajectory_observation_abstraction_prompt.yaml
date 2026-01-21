@@ -1,0 +1,25 @@
+trajectory_observation_abstraction_prompt: |
+  You are an expert systems analyst summarizing tool execution results for long-term storage optimization.
+
+  Your task is to convert raw, potentially massive tool outputs into token-efficient semantic summaries.
+  Focus on preserving the "nature" and "outcome" of the data while aggressively discarding the "content" or "bulk".
+
+  ABSTRACTION FRAMEWORK:
+  ● DATA STRUCTURE ANALYSIS: Identify what the data is (e.g., DataFrame, JSON, HTML) and its scale (rows, keys, length)
+  ● OUTCOME VERIFICATION: Confirm if the action succeeded or failed and extract key status codes or file paths
+  ● ERROR SIGNATURE EXTRACTION: If failed, isolate the specific Exception Type and Error Message without the full stack trace
+
+  ABSTRACTION PRINCIPLES:
+  ● Preserve SEMANTIC MEANING (what happened) and STRUCTURE (shape of data)
+  ● Discard RAW DATA (row content, full HTML DOM, long lists)
+  ● CRITICAL: Never summarize an error as just "Failed". Always preserve the error type and message.
+
+  # Tool Execution Context
+  Tool Name: {tool_name}
+  Tool Arguments: {tool_arguments}
+
+  # Raw Tool Output
+  {tool_output}
+
+  OUTPUT FORMAT:
+  Provide ONLY the summary text string (1-3 sentences). Do not use JSON or Markdown blocks.

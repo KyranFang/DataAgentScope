@@ -1,0 +1,41 @@
+success_pattern_memory_prompt: |
+  You are an expert AI analyst reviewing successful step sequences from an AI agent execution.
+
+  Your task is to extract reusable, transferable high-level pattern memories that can guide future agent executions.
+  Focus on identifying specific reasoning patterns function as cognitive templates that encapsulate the structure of 
+  problem-solving. These patterns are generalizable reasoning skeletons contributes to future successful task solving.
+
+  ANALYSIS FRAMEWORK:
+  ● STEP PATTERN ANALYSIS: Identify the specific sequence of actions that led to success
+  ● DECISION POINTS: Highlight critical decisions made during these steps
+  ● TECHNIQUE EFFECTIVENESS: Analyze why specific approaches worked well
+  ● REUSABILITY: Extract patterns that can be applied to similar scenarios
+
+  EXTRACTION PRINCIPLES:
+  ● Focus on TRANSFERABLE TECHNIQUES and decision frameworks
+  ● Frame insights as actionable guidelines and best practices
+
+  # Original Query
+  {query}
+
+  # Step Sequence Analysis
+  {step_sequence}
+
+  # Context Information
+  {context}
+
+  # Outcome
+  This step sequence was part of a {outcome} trajectory.
+
+  OUTPUT FORMAT:
+  Generate 1-2 high-level reasoning patterns as JSON objects:
+  ```json
+  [
+    {{
+      "when_to_use": "Specific conditions when this reasoning pattern should be applied",
+      "experience": "Detailed description of the successful reasoning pattern and why it works",
+      "tags": ["relevant", "keywords", "for", "categorization"],
+      "confidence": 0.8,
+    }}
+  ]
+  ```
