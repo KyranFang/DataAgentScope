@@ -4,6 +4,8 @@ compared to the RayEvaluator."""
 import logging
 from typing import Callable, Awaitable, Coroutine, Any
 
+from tqdm import tqdm
+
 from ._evaluator_base import EvaluatorBase
 from .._evaluator_storage import EvaluatorStorageBase
 from .._task import Task
@@ -26,6 +28,7 @@ class GeneralEvaluator(EvaluatorBase):
         generate_only: bool = False,
         evaluate_only: bool = False,
         overwrite_evaluation: bool = False,
+        show_progress: bool = True,
         on_task_all_repeats_done: Callable[[Task, list], Awaitable[None]] = None,
     ) -> None:
         """Initialize the evaluator."""
@@ -48,6 +51,7 @@ class GeneralEvaluator(EvaluatorBase):
         self.generate_only = generate_only
         self.evaluate_only = evaluate_only
         self.overwrite_evaluation = overwrite_evaluation
+        self.show_progress = show_progress
         self.on_task_all_repeats_done = on_task_all_repeats_done
 
     async def run_evaluation(
@@ -129,37 +133,49 @@ class GeneralEvaluator(EvaluatorBase):
         """
 
         await self._save_evaluation_meta()
-        for task in self.benchmark:
-            task_results_buffer = []
+        progress = None
+        if self.show_progress:
+            progress = tqdm(
+                total=len(self.benchmark),
+                desc="Tasks",
+                unit="task",
+                leave=True,
+            )
+        try:
+            for task in self.benchmark:
+                if progress:
+                    progress.set_description(f"Task {task.id}")
+                task_results_buffer = []
 
-            for repeat_id in range(self.n_repeat):
-                await self.run_solution(
-                    str(repeat_id),
-                    task,
-                    solution,
-                )
+                for repeat_id in range(self.n_repeat):
+                    await self.run_solution(
+                        str(repeat_id),
+                        task,
+                        solution,
+                    )
 
-                # 2. Retrieve the result we just computed (or loaded)
-                # TODO: Duplicate IO: store then retrieve, could optimize
+                    if self.on_task_all_repeats_done:
+                        sol_res = self.storage.get_solution_result(task.id, str(repeat_id))
+                        eval_res = []
+                        for metric in task.metrics:
+                            if self.storage.evaluation_result_exists(task.id, str(repeat_id), metric.name):
+                                eval_res.append(
+                                    self.storage.get_evaluation_result(task.id, str(repeat_id), metric.name)
+                                )
+                        
+                        task_results_buffer.append({
+                            "repeat_id": str(repeat_id),
+                            "solution": sol_res,
+                            "evaluation": eval_res
+                        })
+
                 if self.on_task_all_repeats_done:
-                    # We only need to load if the callback is enabled
-                    sol_res = self.storage.get_solution_result(task.id, str(repeat_id))
-                    # need evaluation results
-                    eval_res = []
-                    for metric in task.metrics:
-                        if self.storage.evaluation_result_exists(task.id, str(repeat_id), metric.name):
-                            eval_res.append(
-                                self.storage.get_evaluation_result(task.id, str(repeat_id), metric.name)
-                            )
-                    
-                    task_results_buffer.append({
-                        "repeat_id": str(repeat_id),
-                        "solution": sol_res,
-                        "evaluation": eval_res
-                    })
+                    await self.on_task_all_repeats_done(task, task_results_buffer)
 
-            # 3. Trigger aggregation callback
-            if self.on_task_all_repeats_done:
-                await self.on_task_all_repeats_done(task, task_results_buffer)
+                if progress:
+                    progress.update(1)
+        finally:
+            if progress:
+                progress.close()
 
         await self.aggregate()

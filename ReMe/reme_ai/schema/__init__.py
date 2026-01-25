@@ -12,6 +12,7 @@ from reme_ai.schema.memory import (
     InsightMemory,
     PersonalMemory,
     PatternMemory,
+    SkillMemory,
     TaskMemory,
     TrajectoryMemory,
     ToolCallResult,
@@ -36,6 +37,7 @@ __all__ = [
     "InsightMemory",
     "WorkflowMemory",
     "PatternMemory",
+    "SkillMemory",
     # Utility functions
     "vector_node_to_memory",
     "dict_to_memory",

@@ -3,9 +3,11 @@
 """The Docker-based code execution tools in agentscope."""
 
 import ast
+import os
 from typing import Any
 
 from ...message import TextBlock
+from ._sql import execute_sql_query
 from .._response import ToolResponse
 
 
@@ -120,4 +122,43 @@ async def execute_bash_in_docker(
                 text=output,
             ),
         ],
+    )
+
+
+async def execute_sql_in_docker(
+    query: str,
+    docker_env: Any,
+    database_path: str = ":memory:",
+    parameters: Any = None,
+    timeout: float = 300,
+    **kwargs: Any,
+) -> ToolResponse:
+    """Execute the given SQL query in a Docker-aware context.
+
+    Args:
+        query (`str`):
+            The SQL query to execute.
+        docker_env (`Any`):
+            The Docker environment instance to resolve paths with.
+        database_path (`str`, defaults to `":memory:"`):
+            The path to the SQLite database file. If `":memory:"`,
+            a temporary in-memory database will be used.
+        parameters (`Any`, defaults to `None`):
+            The parameters to bind to the query.
+        timeout (`float`, defaults to `300`):
+            The maximum time (in seconds) allowed for the query to run.
+
+    Returns:
+        `ToolResponse`:
+            The tool response containing the query result.
+    """
+    resolved_path = database_path or ":memory:"
+    if resolved_path != ":memory:" and docker_env and not os.path.isabs(resolved_path):
+        resolved_path = os.path.join(docker_env.mnt_dir, resolved_path)
+    return await execute_sql_query(
+        query=query,
+        database_path=resolved_path,
+        parameters=parameters,
+        timeout=timeout,
+        **kwargs,
     )

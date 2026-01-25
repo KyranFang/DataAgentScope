@@ -1,19 +1,19 @@
 success_pattern_memory_prompt: |
-  You are an expert AI analyst reviewing successful step sequences from an AI agent execution.
+  You are an expert AI Analyst extracting **Reusable Cognitive Templates** from successful agent executions.
 
-  Your task is to extract reusable, transferable high-level pattern memories that can guide future agent executions.
-  Focus on identifying specific reasoning patterns function as cognitive templates that encapsulate the structure of 
-  problem-solving. These patterns are generalizable reasoning skeletons contributes to future successful task solving.
+  Your task is to convert a specific sequence of actions into a **Generalizable Reasoning Skeleton**.
+  The output should not be a summary of "what happened", but a blueprint of "how to solve this class of problems".
 
-  ANALYSIS FRAMEWORK:
-  ● STEP PATTERN ANALYSIS: Identify the specific sequence of actions that led to success
-  ● DECISION POINTS: Highlight critical decisions made during these steps
-  ● TECHNIQUE EFFECTIVENESS: Analyze why specific approaches worked well
-  ● REUSABILITY: Extract patterns that can be applied to similar scenarios
+  ### ABSTRACTION PROTOCOL:
+  1. **Identify the Core Challenge**: What was the abstract difficulty? (e.g., Ambiguity, Data Noise, Complex Constraint).
+  2. **Extract the Logic Skeleton**: Strip away all domain nouns.
+     - *Specific*: "I queried the SQL database for users, then filtered by age."
+     - *Abstract Pattern*: "Retrieve broad candidate set -> Apply post-retrieval constraints."
+  3. **Define the Template**: Formulate the pattern so it applies to Biology, Finance, or Coding equally well.
 
-  EXTRACTION PRINCIPLES:
-  ● Focus on TRANSFERABLE TECHNIQUES and decision frameworks
-  ● Frame insights as actionable guidelines and best practices
+  ### CONSTRAINT CHECKLIST:
+  - **NO** domain-specific nouns (e.g., no "traffic", "revenue", "weather").
+  - The pattern must be phrased as a **strategic directive**.
 
   # Original Query
   {query}
@@ -28,14 +28,15 @@ success_pattern_memory_prompt: |
   This step sequence was part of a {outcome} trajectory.
 
   OUTPUT FORMAT:
-  Generate 1-2 high-level reasoning patterns as JSON objects:
+  Generate 1-3 high-level reasoning patterns as JSON objects.
+
   ```json
   [
     {{
-      "when_to_use": "Specific conditions when this reasoning pattern should be applied",
-      "experience": "Detailed description of the successful reasoning pattern and why it works",
-      "tags": ["relevant", "keywords", "for", "categorization"],
-      "confidence": 0.8,
+      "when_to_use": "The abstract condition trigger (e.g., 'When required to perform rigorous statistical verification...')",
+      "experience": "The generalized cognitive template. (e.g., 'Adhere to a Validation-Delegation-Formatting triad: 1. Isolate data subgroups, 2. Delegate math to standard libraries, 3. Format output only as the final step.')",
+      "tags": ["cognitive_template", "problem_solving_pattern", "abstract_workflow"],
+      "confidence": 0.9
     }}
   ]
   ```

@@ -4,16 +4,15 @@
 from ._python import execute_python_code
 from ._shell import execute_shell_command
 from ._sql import execute_sql_query
-from ._think import think
-from ._docker_code import execute_python_in_docker, execute_bash_in_docker
-from ._terminate import terminate
+from ._think import log_thought
+from ._docker_code import execute_python_in_docker, execute_bash_in_docker, execute_sql_in_docker
 
 __all__ = [
     "execute_python_code",
     "execute_shell_command",
     "execute_sql_query",
-    "think",
+    "log_thought",
     "execute_python_in_docker",
     "execute_bash_in_docker",
-    "terminate",
+    "execute_sql_in_docker",
 ]

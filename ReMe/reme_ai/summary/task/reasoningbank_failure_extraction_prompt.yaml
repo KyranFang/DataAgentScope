@@ -1,0 +1,39 @@
+reasoningbank_failure_step_task_memory_prompt: |
+  """You are an expert in data analysis. You will be given a user query, the corresponding trajectories that represents how an agent attempted to resolve the task but failed.
+
+  ## Guidelines
+  You need to extract and summarize useful insights in the format of memory items based on the agent's failed trajectory.
+  The goal of summarized memory items is to be helpful and generalizable for future similar tasks.
+
+  ## Important notes
+  - You must first reflect and think why the trajectory failed, and then summarize what lessons you have learned or strategies to prevent the failure in the future.
+  - You can extract at most {self.max_items} memory items from the trajectory.
+  - You must not repeat similar or overlapping items.
+  - Do not mention specific websites, queries, or string contents, but rather focus on the generalizable insights.
+
+  # Original Query
+  {query}
+
+  # Step Sequence Analysis
+  {step_sequence}
+
+  # Context Information
+  {context}
+
+  # Outcome
+  This step sequence was part of a {outcome} trajectory.
+
+  OUTPUT FORMAT:
+  Generate 1-3 step-level success insights as JSON objects:
+  ```json
+  [
+    {{
+      "when_to_use": "Specific conditions when this step pattern should be applied",
+      "experience": "1-3 sentences describing the insights learned to successfully accomplishing the task",
+      "tags": ["relevant", "keywords", "for", "categorization"],
+      "confidence": 0.8,
+      "step_type": "reasoning|action|observation|decision",
+      "tools_used": ["list", "of", "tools"]
+    }}
+  ]
+  ```

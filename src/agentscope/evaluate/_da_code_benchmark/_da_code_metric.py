@@ -189,6 +189,10 @@ class DACodeAccuracy(MetricBase):
                     for k, v in run_options.items():
                         if isinstance(v, (bool, str, int, float)) or v is None:
                             run_options[k] = [v] * target_len
+                        elif isinstance(v, dict):
+                            run_options[k] = [v] * target_len
+                        elif isinstance(v, list) and (not v or not isinstance(v[0], list)):
+                            run_options[k] = [v] * target_len
                 
                 score = metric_func(pred, gold, **run_options)
                 

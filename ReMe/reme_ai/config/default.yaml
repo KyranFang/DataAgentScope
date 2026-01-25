@@ -23,7 +23,7 @@ flow:
         required: true
 
   summary_task_memory:
-    flow_content: TrajectoryPreprocessOp(success_threshold=1.0) >> (SuccessExtractionOp()|FailureExtractionOp()|ComparativeExtractionOp(enable_soft_comparison=True)) >> MemoryValidationOp(validation_threshold=0.5, memory_type="task") >> UpdateVectorStoreOp()
+    flow_content: TrajectoryPreprocessOp(success_threshold=1.0) >> (SuccessExtractionOp()|FailureExtractionOp()|ComparativeExtractionOp(enable_soft_comparison=True)) >> MemoryValidationOp(validation_threshold=0.5, memory_type="task") >> MemoryDeduplicationOp(memory_type="task") >> UpdateVectorStoreOp()
     description: "Summarizes conversation trajectories or messages into structured memory representations for long-term storage"
     input_schema:
       trajectories:
@@ -44,6 +44,15 @@ flow:
         description: "If false, keep full history including errors and retries; otherwise keep golden path."
         required: false
 
+  summary_reasoningbank_memory:
+    flow_content: TrajectoryPreprocessOp(success_threshold=1.0) >> (ReasoningbankFailureExtractionOp()|ReasoningbankSuccessExtractionOp()) >> UpdateVectorStoreOp()
+    description: "Summarizes conversation trajectories or messages into structured memory representations for long-term storage"
+    input_schema:
+      trajectories:
+        type: array
+        description: "A list of conversation trajectory information, including message content and score. This field does not need to be filled in, the system will complete it automatically."
+        required: false
+
   summary_insight_memory:
     flow_content: TrajectoryPreprocessOp(success_threshold=1.0) >> TrajectorySegmentationOp() >> (InsightSuccessExtractionOp()|InsightComparativeExtractionOp()) >> MemoryValidationOp(validation_threshold=0.5, memory_type="insight") >> MemoryDeduplicationOp(memory_type="insight") >> UpdateVectorStoreOp()
     description: "Extracts insight memories from trajectories"
@@ -62,6 +71,15 @@ flow:
         description: "A list of conversation trajectory information."
         required: false
 
+  summary_skill_memory:
+    flow_content: TrajectoryPreprocessOp(success_threshold=1.0) >> SkillSuccessExtractionOp() >> MemoryValidationOp(validation_threshold=0.5, memory_type="skill") >> UpdateVectorStoreOp()
+    description: "Extracts skill memories from successful trajectories"
+    input_schema:
+      trajectories:
+        type: array
+        description: "A list of conversation trajectory information."
+        required: false
+
   summary_workflow_memory:
     flow_content: TrajectoryPreprocessOp(success_threshold=1.0) >> WorkflowExtractionOp() >> MemoryValidationOp(validation_threshold=0.5, memory_type="workflow") >> MemoryDeduplicationOp(memory_type="workflow") >> UpdateVectorStoreOp()
     description: "Extracts workflow memories from trajectories"
@@ -72,7 +90,7 @@ flow:
         required: false
 
   retrieve_atom_memory:
-    flow_content: BuildQueryOp() >> RecallVectorStoreOp() >> RerankMemoryOp(enable_llm_rerank=True, enable_score_filter=False, top_k=5) >> RewriteMemoryOp(enable_llm_rewrite=True)
+    flow_content: BuildQueryOp() >> RecallVectorStoreOp() >> RerankMemoryOp(enable_llm_rerank=True, enable_score_filter=False, top_k=5) >> RewriteMemoryOp(enable_llm_rewrite=False)
     description: "Retrieves atomic memories"
     input_schema:
       query:

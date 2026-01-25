@@ -21,12 +21,16 @@ class DefaultPlanToHint:
     hint_suffix: str = "</system-hint>"
 
     no_plan: str = (
-        "If the user's query is complex (e.g. programming a website, game or "
-        "app), or requires a long chain of steps to complete (e.g. conduct "
-        "research on a certain topic from different sources), you NEED to "
-        "create a plan first by calling 'create_plan'. Otherwise, you can "
-        "directly execute the user's query without planning."
+        "Before executing the task, you MUST "
+        "create a plan first by calling 'create_plan'. "
     )
+    # no_plan: str = (
+    #     "If the user's query is complex (e.g. programming a website, game or "
+    #     "app), or requires a long chain of steps to complete (e.g. conduct "
+    #     "research on a certain topic from different sources), you NEED to "
+    #     "create a plan first by calling 'create_plan'. Otherwise, you can "
+    #     "directly execute the user's query without planning."
+    # )
 
     at_the_beginning: str = (
         "The current plan:\n"

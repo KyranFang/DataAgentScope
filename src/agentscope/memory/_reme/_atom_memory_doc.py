@@ -98,5 +98,31 @@ MEMORY_DOC_DEFINITIONS = {
             "Speed up routine code generation",
             "Reduce missing steps in complex processes"
         ]
+    },
+    "skill": {
+        "desc": "Record invocable, testable executable skills as functions or scripts.",
+        "record_when": [
+            "A successful trajectory yields a reusable function or script",
+            "A complex behavior can be decomposed into a callable module",
+            "A procedure benefits from a stable input/output contract"
+        ],
+        "record_what": [
+            "Callable implementation with clear signature",
+            "Input/output and side effect specification",
+            "Dependencies and runtime assumptions"
+        ],
+        "retrieve_when": [
+            "Need a verified executable to perform an operation",
+            "Composing multiple reusable functions into a workflow",
+            "Automating a recurring procedural task"
+        ],
+        "retrieve_benefits": [
+            "Enable direct execution and validation",
+            "Improve reuse and composability",
+            "Reduce ambiguity in action planning"
+        ]
+    },
+    "reasoningbank":{
+        "..."
     }
 }

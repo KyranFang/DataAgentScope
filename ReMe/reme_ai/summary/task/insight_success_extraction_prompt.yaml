@@ -1,21 +1,22 @@
 success_step_insight_memory_prompt: |
-  You are an expert AI analyst reviewing successful step sequences from an AI agent execution.
+  You are an expert AI Technical Auditor conducting a post-mortem on a successful agent sub-goal execution.
 
-  Your task is to extract transferable atomic, execution-level technical insights to improve the agents' performance on sub-goals.
-  Do NOT focus on hard-coded values.
-  Instead, focus on the valuable execution-level principle**.
+  Your task is to distill **Atomic Technical Heuristics** (Granular Insights) that explain *why* this specific implementation succeeded where others might have failed.
+  
+  ### DISTINCTION: PATTERN vs. INSIGHT
+  - **Pattern**: A sequence of steps (e.g., "Check data -> Clean data -> Plot").
+  - **Insight**: A conditional rule or constraint (e.g., "When cleaning time-series data, always force the index to DatetimeIndex before resampling to prevent offset errors.").
+  - **TARGET**: We want the INSIGHT, not the Pattern.
 
-  ANALYSIS FRAMEWORK:
-  ● SUB-TASK STRATEGY IDENTIFICATION: Determine the underlying algorithmic or logical strategy used to solve the specific sub-task within this segment.
-  ● CRITICAL IMPLEMENTATION CHOICES: Analyze why specific libraries, API methods, or data structures were selected over potential alternatives.
-  ● DATA-CENTRIC LOGIC: Identify how data flow, shapes, or types were pre-validated or transformed to ensure successful downstream processing.
-  ● EFFICIENCY & ROBUSTNESS FACTORS: Pinpoint specific patterns that contributed to code stability, memory efficiency, or execution speed.
+  ### ANALYSIS PROTOCOL:
+  1. **Identify the Pivot Point**: Find the single most critical technical decision in this sequence (e.g., a specific parameter choice, a check for nulls, an API selection).
+  2. **Counterfactual Reasoning**: Ask yourself, "If the agent had used the default setting or a naive approach, what specific error would have occurred?"
+  3. **Extract the Law**: Formulate a rule that prevents this hypothetical error.
 
-  EXTRACTION PRINCIPLES:
-  ● ABSTRACTIVE GENERALIZATION: Replace specific variable names, file paths, or hard-coded literals with their logical roles (e.g., "target column", "input stream").
-  ● IMPERATIVE PRESCRIPTION: Frame the insight as a direct command or rule for future agents (e.g., "Always do X when Y; Always check X before Y", etc.), rather than a passive description of what happened.
-  ● CONTEXTUAL BOUNDING: Clearly define the technical boundary conditions under which this strategy is valid, ensuring the rule is not over-generalized.
-  ● CAUSAL LINKAGE: Explicitly connect the chosen technique to the successful outcome, explaining the mechanism of success.
+  ### EXTRACTION RULES:
+  - **Mechanistic Explanation**: Explain the technical "Why" (e.g., memory layout, API limitation, race condition).
+  - **Imperative Formatting**: Start the experience with specific verbs like "Enforce," "Verify," "Avoid," or "Prioritize."
+  - **De-contextualize Vars**: Change `df_sales` to `target_dataframe`, but KEEP technical terms like `NaN`, `Index`, or `KeyError`.
 
   # Original Query
   {query}
@@ -30,14 +31,14 @@ success_step_insight_memory_prompt: |
   This step sequence was part of a {outcome} trajectory.
 
   OUTPUT FORMAT:
-  Generate One step-level success insights as JSON objects:
+  Generate ONE step-level success insight as a JSON object:
   ```json
   [
     {{
-      "when_to_use": "Specific conditions when this step pattern should be applied",
-      "experience": "Detailed description of the successful step pattern and why it works",
-      "tags": ["relevant", "keywords", "for", "categorization"],
-      "confidence": 0.8,
+      "when_to_use": "The precise technical trigger (e.g., 'When joining DataFrames with mismatched index types...')",
+      "experience": "The imperative rule + the failure mechanism it prevents. (e.g., 'Explicitly cast join keys to a common type before merging. Relying on implicit type promotion often causes silent data loss in heterogeneous schemas.')",
+      "tags": ["technical_heuristic", "error_prevention", "granular_logic"],
+      "confidence": 0.9
     }}
   ]
   ```

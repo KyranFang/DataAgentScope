@@ -64,8 +64,9 @@ class MemoryValidationOp(BaseAsyncOp):
 
     async def _validate_single_task_memory(self, task_memory: BaseMemory) -> Dict[str, Any]:
         """Validate single task memory"""
+        logger.info(f"task_memory: {task_memory.content}")
         validation_info = await self._llm_validate_task_memory(task_memory)
-        logger.info(f"Validating: {validation_info}")
+        logger.info(f"Is valid: {validation_info.get('is_valid', False)}")
         return validation_info
 
     async def _llm_validate_task_memory(self, task_memory: BaseMemory) -> Dict[str, Any]:

@@ -266,7 +266,7 @@ class ReMeTaskLongTermMemory(ReMeLongTermMemoryBase):
 
     async def record(
         self,
-        msgs: list[Msg | None],
+        msgs: Msg | list[Msg | None] | list[list[Msg | None]],
         **kwargs: Any,
     ) -> None:
         """Record the content to the task memory.
@@ -275,77 +275,82 @@ class ReMeTaskLongTermMemory(ReMeLongTermMemoryBase):
         records them as a task execution trajectory.
 
         Args:
-            msgs (`list[Msg | None]`):
-                The messages to record to memory.
+            msgs (`Msg | list[Msg | None] | list[list[Msg | None]]`):
+                The messages or trajectories to record to memory.
             **kwargs (`Any`):
                 Additional keyword arguments for the recording.
                 Can include 'score' (float) for trajectory scoring
                 (default: 1.0).
         """
-        if isinstance(msgs, Msg):
-            msgs = [msgs]
-
-        # Filter out None
-        msg_list = [_ for _ in msgs if _]
-        if not msg_list:
-            return
-
-        if not all(isinstance(_, Msg) for _ in msg_list):
-            raise TypeError(
-                "The input messages must be a list of Msg objects.",
-            )
-
-        if not self._app_started:
-            raise RuntimeError(
-                "ReMeApp context not started. "
-                "Please use 'async with' to initialize the app.",
-            )
-
-        try:
-            # Convert AgentScope messages to ReMe format
-            messages = []
-            observation_map = {}
+        def build_messages(msg_list: list[Msg]) -> list[dict[str, Any]]:
+            messages: list[dict[str, Any]] = []
+            observation_map: dict[str, str] = {}
             for m in msg_list:
-                if not m or not isinstance(m.content, list): 
+                if not m or not isinstance(m.content, list):
                     continue
-                
+
                 for block in m.content:
-                    if isinstance(block, dict) and block.get("type") == "tool_result":
+                    if (
+                        isinstance(block, dict)
+                        and block.get("type") == "tool_result"
+                    ):
                         call_id = block.get("id")
-                        if not call_id: continue
+                        if not call_id:
+                            continue
 
                         out = block.get("output", block.get("content", ""))
                         result_text = ""
                         if isinstance(out, list):
-                            result_text = "\n".join([o.get("text", "") for o in out if isinstance(o, dict)])
+                            result_text = "\n".join(
+                                [
+                                    o.get("text", "")
+                                    for o in out
+                                    if isinstance(o, dict)
+                                ],
+                            )
                         else:
                             result_text = str(out)
-                        
+
                         observation_map[call_id] = result_text
 
-
             for m in msg_list:
-                if not m: continue
-                if isinstance(m.content, list) and any(b.get("type") == "tool_result" for b in m.content if isinstance(b, dict)):
+                if not m:
+                    continue
+                if (
+                    isinstance(m.content, list)
+                    and any(
+                        b.get("type") == "tool_result"
+                        for b in m.content
+                        if isinstance(b, dict)
+                    )
+                ):
                     continue
 
-                item = {"role": m.role, "content": "", "tool_calls": []}
-                text_parts = []
-                
+                item: dict[str, Any] = {
+                    "role": m.role,
+                    "content": "",
+                    "tool_calls": [],
+                }
+                text_parts: list[str] = []
+
                 raw = m.content
                 if isinstance(raw, str):
                     text_parts.append(raw)
                 elif isinstance(raw, list):
                     for block in raw:
-                        if not isinstance(block, dict): continue
+                        if not isinstance(block, dict):
+                            continue
                         b_type = block.get("type")
 
                         if b_type == "text":
                             text_parts.append(block.get("text", ""))
-                        
+
                         elif block.get("name") == "think":
                             thought = block.get("input", {}).get("thought", "")
-                            if thought: text_parts.append(f"<thinking>{thought}</thinking>")
+                            if thought:
+                                text_parts.append(
+                                    f"<thinking>{thought}</thinking>",
+                                )
 
                         elif b_type == "tool_use":
                             call_id = block.get("id")
@@ -354,31 +359,102 @@ class ReMeTaskLongTermMemory(ReMeLongTermMemoryBase):
                                 "type": "function",
                                 "function": {
                                     "name": block.get("name"),
-                                    "arguments": json.dumps(block.get("input", {}))
+                                    "arguments": json.dumps(
+                                        block.get("input", {}),
+                                    ),
                                 },
-                                "output": observation_map.get(call_id, "") 
+                                "output": observation_map.get(call_id, ""),
                             }
                             item["tool_calls"].append(tool_call_obj)
 
                 item["content"] = "\n".join(text_parts)
-                
-                if not item["tool_calls"]: del item["tool_calls"]
-                
+
+                if not item["tool_calls"]:
+                    del item["tool_calls"]
+
                 if item.get("content") or item.get("tool_calls"):
                     messages.append(item)
 
-            # Extract score from kwargs if provided, default to 1.0
-            score = kwargs.pop("score", 1.0)
+            return messages
 
-            await self.app.async_execute(
-                name="summary_task_memory",
-                workspace_id=self.workspace_id,
-                trajectories=[
+        if isinstance(msgs, Msg):
+            trajectories: list[list[Msg | None]] = [[msgs]]
+        elif isinstance(msgs, list):
+            if not msgs:
+                return
+            if all(isinstance(_, Msg) or _ is None for _ in msgs):
+                trajectories = [msgs]
+            elif all(isinstance(_, list) for _ in msgs):
+                trajectories = []
+                for trajectory in msgs:
+                    if isinstance(trajectory, Msg):
+                        trajectories.append([trajectory])
+                    elif isinstance(trajectory, list):
+                        trajectories.append(trajectory)
+                    else:
+                        raise TypeError(
+                            "Each trajectory must be a list of Msg objects.",
+                        )
+            else:
+                raise TypeError(
+                    "The input messages must be Msg, list[Msg], or list[list[Msg]].",
+                )
+        else:
+            raise TypeError(
+                "The input messages must be Msg, list[Msg], or list[list[Msg]].",
+            )
+
+        normalized_trajectories: list[list[Msg]] = []
+        for trajectory in trajectories:
+            msg_list = [_ for _ in trajectory if _]
+            if not msg_list:
+                continue
+            if not all(isinstance(_, Msg) for _ in msg_list):
+                raise TypeError(
+                    "The input messages must be a list of Msg objects.",
+                )
+            normalized_trajectories.append(msg_list)
+
+        if not normalized_trajectories:
+            return
+
+        if not self._app_started:
+            raise RuntimeError(
+                "ReMeApp context not started. "
+                "Please use 'async with' to initialize the app.",
+            )
+
+        try:
+            trajectories_payload: list[dict[str, Any]] = []
+            score_input = kwargs.pop("score", None)
+            if not isinstance(score_input, (list, tuple)):
+                raise TypeError(
+                    "score must be a list of numbers matching trajectories length.",
+                )
+            if len(score_input) != len(normalized_trajectories):
+                raise TypeError(
+                    "score list length must match trajectories length.",
+                )
+            scores = [float(_) for _ in score_input]
+
+            for msg_list, score in zip(normalized_trajectories, scores):
+                messages = build_messages(msg_list)
+                if not messages:
+                    continue
+                trajectories_payload.append(
                     {
                         "messages": messages,
                         "score": score,
                     },
-                ],
+                )
+
+            if not trajectories_payload:
+                return
+
+            await self.app.async_execute(
+                name="summary_task_memory",
+                workspace_id=self.workspace_id,
+                trajectories=trajectories_payload,
                 **kwargs,
             )
 

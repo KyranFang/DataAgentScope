@@ -644,6 +644,41 @@ class PatternMemory(BaseMemory):
         )
 
 
+class SkillMemory(BaseMemory):
+    memory_type: str = Field(default="skill")
+
+    def to_vector_node(self) -> VectorNode:
+        return VectorNode(
+            unique_id=self.memory_id,
+            workspace_id=self.workspace_id,
+            content=self.when_to_use,
+            metadata={
+                "memory_type": self.memory_type,
+                "content": self.content,
+                "score": self.score,
+                "time_created": self.time_created,
+                "time_modified": self.time_modified,
+                "author": self.author,
+                "metadata": self.metadata,
+            },
+        )
+
+    @classmethod
+    def from_vector_node(cls, node: VectorNode) -> "SkillMemory":
+        metadata = node.metadata.copy()
+        return cls(
+            workspace_id=node.workspace_id,
+            memory_id=node.unique_id,
+            memory_type=metadata.pop("memory_type"),
+            when_to_use=node.content,
+            content=metadata.pop("content"),
+            score=metadata.pop("score"),
+            time_created=metadata.pop("time_created"),
+            time_modified=metadata.pop("time_modified"),
+            author=metadata.pop("author"),
+            metadata=metadata.pop("metadata", {}),
+        )
+
 
 def vector_node_to_memory(node: VectorNode):
     """Convert a VectorNode to the appropriate memory type.
@@ -683,6 +718,9 @@ def vector_node_to_memory(node: VectorNode):
 
     elif memory_type == "pattern":
         return PatternMemory.from_vector_node(node)
+
+    elif memory_type == "skill":
+        return SkillMemory.from_vector_node(node)
 
     else:
         raise RuntimeError(f"memory_type={memory_type} not supported!")
@@ -727,6 +765,9 @@ def dict_to_memory(memory_dict: dict):
 
     elif memory_type == "pattern":
         return PatternMemory(**memory_dict)
+
+    elif memory_type == "skill":
+        return SkillMemory(**memory_dict)
 
     else:
         raise RuntimeError(f"memory_type={memory_type} not supported!")

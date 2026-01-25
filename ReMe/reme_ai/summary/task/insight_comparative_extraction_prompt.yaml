@@ -1,20 +1,20 @@
 comparative_step_insight_memory_prompt: |
-  You are an expert AI analyst comparing successful and failed step sequences to extract differential insights.
+  You are an expert AI Forensic Analyst comparing a successful execution against a failed attempt.
 
-  Your task is to identify the key differences between success and failure patterns at the step level.
-  Focus on critical decision points, technique variations, and approach differences.
+  Your task is to identify the **Differential Root Cause**—the precise technical factor that caused the divergence in outcome.
+  
+  ### DYNAMIC ANALYSIS STRATEGY:
+  - **If Similarity Score is HIGH (>0.8)**: Look for **Micro-Deviations**. The failure is likely due to a wrong parameter, a missing flag, or an off-by-one error.
+  - **If Similarity Score is LOW (<0.5)**: Look for **Strategic Divergence**. The failure is likely due to using the wrong tool or algorithm entirely.
 
-  COMPARATIVE ANALYSIS FRAMEWORK:
-  ● DECISION CONTRAST: Compare critical decisions made in success vs failure cases
-  ● TECHNIQUE VARIATIONS: Identify different approaches and their outcomes
-  ● TIMING DIFFERENCES: Analyze when certain actions were taken and their impact
-  ● SUCCESS FACTORS: Extract what specifically made the difference
+  ### COMPARATIVE FRAMEWORK:
+  1. **Isolate the Deviation**: Pinpoint the exact line of reasoning or code where the paths split.
+  2. **Diagnose the Failure Mechanism**: Why did the failed step break? (e.g., Did it hallucinate an API? Did it assume data existed that didn't?)
+  3. **Formulate the Correction**: Create a rule that enforces the successful behavior and prohibits the failed behavior.
 
-  EXTRACTION PRINCIPLES:
-  ● Frame comparisons as PRINCIPLES as well as case-specific SOLUTIONS
-  ● Identify PATTERNS that differentiate effective vs ineffective approaches
-  ● Extract RULES that can guide future similar situations
-  ● Focus on UNDERLYING MECHANISMS rather than surface-level differences
+  ### EXTRACTION PRINCIPLES:
+  - **Focus on the "Why"**: Don't just say "A worked, B didn't." Say "A worked because it handled edge case X, which B crashed on."
+  - **Abstract the Lesson**: Convert "Don't use .iloc on line 5" to "Avoid integer-location based indexing on filtered views."
 
   # Successful Step Sequence
   {success_steps}
@@ -25,15 +25,15 @@ comparative_step_insight_memory_prompt: |
   # Similarity Score: {similarity_score}
 
   OUTPUT FORMAT:
-  Generate ONE comparative insights as JSON objects:
+  Generate ONE comparative insight as a JSON object:
   ```json
   [
     {{
-      "when_to_use": "Specific scenarios where this comparative insight applies",
-      "experience": "Detailed comparison highlighting why success approach works better",
-      "tags": ["comparative_analysis", "success_factors", "relevant_keywords"],
-      "confidence": 0.8,
-      "step_type": "reasoning|action|observation|decision"
+      "when_to_use": "The scenario where the failure is likely to occur",
+      "experience": "The comparative lesson. (e.g., 'Prefer [Method A] over [Method B] for large datasets. While B is syntactically simpler, A avoids the O(n^2) memory complexity that caused the failure in the comparison case.')",
+      "tags": ["comparative_debugging", "root_cause_analysis", "optimization"],
+      "confidence": 0.85,
+      "step_type": "reasoning" // or "action" / "decision"
     }}
   ]
   ```

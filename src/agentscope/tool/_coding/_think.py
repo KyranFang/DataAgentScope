@@ -8,14 +8,14 @@ from ...message import TextBlock
 from .._response import ToolResponse
 
 
-async def think(
+async def log_thought(
     thought: str,
     **kwargs: Any,
 ) -> ToolResponse:
     """Log the thought process, reasoning, or plan of the agent.
 
     *** CRITICAL USAGE PROTOCOL ***
-    1. You MUST call this tool `think` FIRST to articulate your plan
+    1. You can call this tool `log_thought` to articulate your pipeline plan.
        and reasoning steps BEFORE you call any other functional tools
        (like `execute_python_code` or `terminate`).
     2. Do NOT execute code directly without logging your thought first.

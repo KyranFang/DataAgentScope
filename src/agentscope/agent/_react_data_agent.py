@@ -17,8 +17,8 @@ from agentscope.formatter import OpenAIChatFormatter, FormatterBase
 from agentscope.memory import InMemoryMemory, LongTermMemoryBase, MemoryBase
 from agentscope.message import Msg, ToolUseBlock, ToolResultBlock, TextBlock
 from agentscope.model import ChatModelBase
-from agentscope.tool import Toolkit, execute_python_code, execute_shell_command, execute_sql_query, terminate
-from agentscope.tool import execute_python_in_docker, execute_bash_in_docker, think
+from agentscope.tool import Toolkit
+from agentscope.tool import execute_python_in_docker, execute_bash_in_docker, execute_sql_in_docker, log_thought
 from agentscope.tool._response import ToolResponse
 from agentscope.rag import KnowledgeBase
 from agentscope.plan import PlanNotebook
@@ -105,11 +105,11 @@ class DataAgentResult(BaseModel):
     """
     answer: Optional[str] = Field(
         default='',
-        description="The exact final answer string required in the query. CRITICAL: Do not include any verbose explanation, context, or markdown formatting. Just the raw answer."
+        description="The exact final answer string required in the query. CRITICAL: Do not include any verbose explanation, context, or markdown formatting. Just the raw answer. Leave blank if only file answers are explicitly required."
     )
-    files: Optional[List[str]] = Field(
+    result_files: Optional[List[str]] = Field(
         default=[],
-        description="A list of file paths (e.g., .csv, .jpg, .png) generated during the task. Use this if the user asks for files or visualizations."
+        description="A list of file paths (e.g., .csv, .jpg, .png) generated during the task. Use this if the user asks for files or visualizations. Leave blank if only textual answers are explicitly required."
     )
     finish_reason: str = Field(
         description="Brief reason for finishing the task (e.g., 'Task Completed', 'Error Encountered', 'Visualization Generated')."
@@ -176,16 +176,80 @@ class ReActDataAgent(ReActAgent):
         self.runtime_context: Optional[AgentRuntimeContext] = AgentRuntimeContext()
 
     def _expand_toolkit(self) -> None:
-        async def execute_python_code_in_docker(code: str, timeout: float = 300, **kwargs) -> ToolResponse:
+        async def _execute_sql_in_docker(
+            query: str,
+            database_path: str = ":memory:",
+            parameters: Optional[Dict | List] = None,
+            timeout: float = 300,
+            **kwargs: Any,
+        ) -> ToolResponse:
+            """
+            Execute a SQL query in a Docker container.
+
+            Args:
+                query (`str`):
+                    The SQL query to execute.
+                database_path (`str`, defaults to `":memory:"`):
+                    The path to the SQLite database file. If `":memory:"`,
+                    a temporary in-memory database will be used.
+                parameters (`Optional[Dict | List]`, defaults to `None`):
+                    The parameters to bind to the query.
+                timeout (`float`, defaults to `300`):
+                    The maximum time (in seconds) allowed for the query to run.
+
+            Returns:
+                `ToolResponse`:
+                    The tool response containing the query result.
+            """
+            return await execute_sql_in_docker(
+                query=query,
+                database_path=database_path,
+                parameters=parameters,
+                docker_env=self.docker_env,
+                timeout=timeout,
+                **kwargs,
+            )
+
+        async def _execute_python_in_docker(code: str, timeout: float = 300, **kwargs) -> ToolResponse:
+            """
+            Execute given Python code in a Docker container and return the
+            standard output and error.
+
+            Args:
+                code (`str`):
+                    The Python code to execute.
+                timeout (`float`, defaults to `300`):
+                    The maximum time (in seconds) allowed for the code to run.
+
+            Returns:
+                `ToolResponse`:
+                    The tool response containing the standard output, and
+                    standard error of the executed code.
+            """
             return await execute_python_in_docker(code, docker_env=self.docker_env, timeout=timeout, **kwargs)
         
-        async def execute_shell_command_in_docker(command: str, timeout: int = 300, **kwargs) -> ToolResponse:
+        async def _execute_bash_in_docker(command: str, timeout: int = 300, **kwargs) -> ToolResponse:
+            """
+            Execute given bash command in a Docker container and return the
+            return code, standard output and error.
+
+            Args:
+                command (`str`):
+                    The bash command to execute.
+                timeout (`int`, defaults to `300`):
+                    The maximum time (in seconds) allowed for the command to run.
+
+            Returns:
+                `ToolResponse`:
+                    The tool response containing the return code, standard output, and
+                    standard error of the executed command.
+            """
             return await execute_bash_in_docker(command, docker_env=self.docker_env, timeout=timeout, **kwargs)
         
-        self.toolkit.register_tool_function(execute_sql_query)
-        self.toolkit.register_tool_function(think)
-        self.toolkit.register_tool_function(execute_python_code_in_docker)
-        self.toolkit.register_tool_function(execute_shell_command_in_docker)
+        self.toolkit.register_tool_function(_execute_sql_in_docker)
+        self.toolkit.register_tool_function(log_thought)
+        self.toolkit.register_tool_function(_execute_python_in_docker)
+        self.toolkit.register_tool_function(_execute_bash_in_docker)
 
             
     async def _generate_retrieval_query_context(self, trigger: str) -> str:
@@ -264,10 +328,11 @@ class ReActDataAgent(ReActAgent):
         # 1. Generate Query (from Runtime Context)
 
         query_str = await self._generate_retrieval_query_context(trigger)
+        print("query_str", query_str)
         # 2. Rewrite Query
         if self.enable_rewrite_memory_query:
             query_str = await self._rewrite_query(query_str)
-
+        print("rewritten_query", query_str)
         # 3. Retrieve
         retrieved_contexts = []
         for mem_type in self.memory_strategy.memory_types:
@@ -353,11 +418,25 @@ class ReActDataAgent(ReActAgent):
             # ==================================================================
             if self.plan_notebook and self.plan_notebook.current_plan:
                 active_subtask = next(
-                    (t for t in self.plan_notebook.current_plan.subtasks if t.state == "in_progress"), 
-                    None
+                    (
+                        t
+                        for t in self.plan_notebook.current_plan.subtasks
+                        if t.state == "in_progress"
+                    ),
+                    None,
                 )
+                if not active_subtask:
+                    active_subtask = next(
+                        (
+                            t
+                            for t in self.plan_notebook.current_plan.subtasks
+                            if t.state == "todo"
+                        ),
+                        None,
+                    )
+                if not active_subtask:
+                    logger.warning("No active subtask found.") 
                 current_identifier = f"{self.plan_notebook.current_plan.id}_{active_subtask.name}" if active_subtask else None
-                
                 if active_subtask and current_identifier != last_subtask_identifier:
                     subtask_context = (
                         f"Subtask description: {active_subtask.description}. "
@@ -365,14 +444,13 @@ class ReActDataAgent(ReActAgent):
                         f"Previous observation: {self.runtime_context.last_observation}"
                     )
                     self.runtime_context.subtask_contents.append(subtask_context)
-                    
                     await self._handle_memory_trigger("subtask_start")
                     last_subtask_identifier = current_identifier
 
             # ==================================================================
             # [Memory Hook] Step Start
             # ==================================================================
-            await self._handle_memory_trigger("step_start")
+            # await self._handle_memory_trigger("step_start")
             
             # Reasoning
             msg_reasoning = await self._reasoning(tool_choice)
@@ -412,6 +490,7 @@ class ReActDataAgent(ReActAgent):
             #             self.runtime_context.actions.append(action_name)
             #     else:
             #         self.runtime_context.actions.append("No tool use")
+            
             # ==================================================================
             # [Context Update & Memory Hook] On Error
             # ==================================================================
@@ -450,8 +529,6 @@ class ReActDataAgent(ReActAgent):
                 if msg_hint and self.print_hint_msg:
                     await self.print(msg_reasoning)
                     await self.print(msg_hint)
-                    print(102389039821839021028931183029890123809213809231890123092183098312)
-                    exit()
 
             elif not msg_reasoning.has_content_blocks("tool_use"):
                 # No tool use, assume finished for non-structured tasks
@@ -474,7 +551,7 @@ class ReActDataAgent(ReActAgent):
         Do not use this for intermediate steps.
 
         Args:
-            The specific arguments (e.g., 'answer_content', 'files') will be 
+            The specific arguments (e.g., 'answer_content', 'result_files') will be 
             determined by the required output format of the current task.
         Returns:
             `ToolResponse`:
@@ -524,4 +601,3 @@ class ReActDataAgent(ReActAgent):
             },
             is_last=True,
         )
-

@@ -105,6 +105,9 @@ class PatternComparativeExtractionOp(BaseAsyncOp):
         higher_score = self._get_trajectory_score(higher_traj)
         lower_score = self._get_trajectory_score(lower_traj)
 
+        if higher_score == lower_score == 0:
+            return []
+
         prompt = self.prompt_format(
             prompt_name="soft_comparative_step_pattern_memory_prompt",
             higher_steps=merge_messages_content(higher_steps),

@@ -1,21 +1,22 @@
 soft_comparative_step_pattern_memory_prompt: |
-  You are an expert AI analyst comparing higher-scoring and lower-scoring step sequences to extract better reasoning patterns.
+  You are an expert AI Cognitive Scientist analyzing the reasoning logs of two AI agents.
+  
+  Your goal is to distill **Universal Cognitive Patterns** that differentiate the higher-scoring approach from the lower one.
+  The output should not be a summary of "what happened", but a blueprint of "how to solve this class of problems".
+  You must ignore domain-specific details (like variable names, specific Python libraries, or dataset content) and focus solely on the structural and strategic logic.
 
-  Your task is to identify the key differences between higher and lower performing approaches at the high level.
-  Focus on what reasoning strategy made the higher-scoring approach more effective, even when both approaches may 
-  have had partial success.
+  ### COMPARATIVE ANALYSIS FRAMEWORK:
+  1. **Structural Contrast**: How did the step structure differ?
+  2. **Hypothesis Formation**: How did the higher-scoring agent formulate its plan differently?
+  3. **Error Handling Logic**: What abstract strategy was used to manage uncertainty or data noise?
 
-  COMPARATIVE ANALYSIS FRAMEWORK:
-  ● PERFORMANCE FACTORS: Identify what specifically contributed to the higher score
-  ● APPROACH DIFFERENCES: Compare reasoning strategies and patterns function
-  ● EFFICIENCY ANALYSIS: Analyze why one approach was more efficient or effective
-  ● OPTIMIZATION INSIGHTS: Extract lessons for improving performance on future tasks
-
-  EXTRACTION PRINCIPLES:
-  ● Focus on INCREMENTAL IMPROVEMENTS and performance optimization
-  ● Extract QUALITY INDICATORS that differentiate better vs good approaches
-  ● Identify REFINEMENT STRATEGIES that lead to higher scores
-  ● Frame insights as PERFORMANCE ENHANCEMENT guidelines
+  ### STRICT ABSTRACTION RULES (CRITICAL):
+  - **DO NOT** mention specific variable names (e.g., `vehicle_type`), library names (e.g., `pandas`, `scipy`), or specific data values.
+  - **DO NOT** describe the *code implementation*. Describe the *intent* and the *logic flow*.
+  - **REPLACE** domain terms with abstract terms:
+    - Instead of "Filtered for motorcycles", use "Applied strict subgroup constraints".
+    - Instead of "Used ttest_ind", use "Delegated computation to verified statistical kernels".
+    - Instead of "Fixed the binning size", use "Optimized parameter granularity for signal detection".
 
   # Higher-Scoring Step Sequence (Score: {higher_score})
   {higher_steps}
@@ -23,16 +24,17 @@ soft_comparative_step_pattern_memory_prompt: |
   # Lower-Scoring Step Sequence (Score: {lower_score})
   {lower_steps}
 
-
   OUTPUT FORMAT:
-  Generate 1-2 performance improvement insights as JSON objects:
+  Generate 1-3 performance improvement insights as JSON objects.
+  The "experience" field must be written as a **universal rule of thumb** for a future agent.
+
   ```json
   [
     {{
-      "when_to_use": "Specific scenarios where this performance insight applies",
-      "experience": "Detailed analysis of what reasoning pattern made the higher-scoring approach more effective",
-      "tags": ["performance_optimization", "score_improvement", "relevant_keywords"],
-      "confidence": 0.7,
+      "when_to_use": "Abstract scenario description (e.g., 'When dealing with high-cardinality categorical data...')",
+      "experience": "The abstract strategic advice. (e.g., 'Prioritize iterative probing of data subgroups to validate assumptions before committing to a full calculation pipeline.')",
+      "tags": ["strategy_abstraction", "error_prevention", "logic_structure"],
+      "confidence": 0.85
     }}
   ]
   ```

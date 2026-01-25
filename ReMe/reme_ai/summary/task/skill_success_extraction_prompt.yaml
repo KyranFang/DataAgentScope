@@ -1,0 +1,49 @@
+success_skill_memory_prompt: |
+  You are an expert AI analyst reviewing successful step sequences from an AI agent execution.
+
+  Your task is to extract reusable, verifiable skill memories that can be invoked as functions or scripts, with briefly 
+  describing the applicable scenario for this skill memory at the very top of the code as a comment.
+  Skill memory captures an agent's procedural capacity and operationalizes abstract strategy into decontextualized verifiable actions.
+  It encodes what the agent can do, complements declarative knowledge of what the agent knows, and anchors the perception-reasoning-action loop.
+  Abstract complex behaviors into modular executables that are composable and directly callable.
+
+  ANALYSIS FRAMEWORK:
+  ● EXECUTABLE SKILL IDENTIFICATION: Identify the concrete procedure that led to success
+  ● INPUT/OUTPUT CONTRACT: Specify inputs, outputs, and side effects precisely
+  ● IMPLEMENTATION CLARITY: Produce an implementation that is directly runnable
+  ● REUSABILITY: Generalize beyond specifics while preserving correctness
+
+  EXTRACTION PRINCIPLES:
+  ● Avoid hard-coded file paths, credentials, or environment-specific constants
+  ● Prefer small, composable functions with clear signatures
+  ● CRITICAL: The short comment at the very beginning of the code should clearly describe the applicable scenario.
+
+  # Original Query
+  {query}
+
+  # Step Sequence Analysis
+  {step_sequence}
+
+  # Context Information
+  {context}
+
+  # Outcome
+  This step sequence was part of a {outcome} trajectory.
+
+  OUTPUT FORMAT:
+  Generate 1-2 skill memories as JSON objects:
+  ```json
+  [
+    {{
+      "when_to_use": "Specific conditions when this skill should be applied",
+      "experience": "Briefly describe the applicable scenario for this skill memory at the very top of the code as a comment. Then provide a directly decontextualized callable function or script implementation as a plain string, without markdown fences.",
+      "skill_name": "Short, descriptive skill name",
+      "signature": "Callable signature with parameters and return type",
+      "language": "python|bash|sql|pseudo",
+      "inputs": ["input_1", "input_2"],
+      "outputs": ["output_1"],
+      "dependencies": ["libraries", "tools", "services"],
+      "confidence": 0.8
+    }}
+  ]
+  ```
