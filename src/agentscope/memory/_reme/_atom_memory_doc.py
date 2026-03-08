@@ -123,6 +123,18 @@ MEMORY_DOC_DEFINITIONS = {
         ]
     },
     "reasoningbank":{
-        "..."
-    }
+        "desc": "",
+        "record_when": [
+            ""
+        ],
+        "record_what": [
+            ""
+        ],
+        "retrieve_when": [
+            ""
+        ],
+        "retrieve_benefits": [
+            ""
+        ]
+    },
 }

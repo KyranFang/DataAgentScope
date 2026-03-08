@@ -149,6 +149,61 @@ class TaskMemory(BaseMemory):
             metadata=metadata.pop("metadata", {}),
         )
 
+class ReasoningbankMemory(BaseMemory):
+    """
+
+    Attributes:
+        memory_type: Always set to "task" for task memories.
+    """
+
+    memory_type: str = Field(default="task")
+
+    def to_vector_node(self) -> VectorNode:
+        """Convert this TaskMemory to a VectorNode.
+
+        Returns:
+            VectorNode: Vector node representation with when_to_use as content
+                and all other fields stored in metadata.
+        """
+        return VectorNode(
+            unique_id=self.memory_id,
+            workspace_id=self.workspace_id,
+            content=self.when_to_use,
+            metadata={
+                "memory_type": self.memory_type,
+                "content": self.content,
+                "score": self.score,
+                "time_created": self.time_created,
+                "time_modified": self.time_modified,
+                "author": self.author,
+                "metadata": self.metadata,
+            },
+        )
+
+    @classmethod
+    def from_vector_node(cls, node: VectorNode) -> "TaskMemory":
+        """Create a TaskMemory instance from a VectorNode.
+
+        Args:
+            node: VectorNode containing task memory data.
+
+        Returns:
+            TaskMemory: Reconstructed TaskMemory instance.
+        """
+        metadata = node.metadata.copy()
+        return cls(
+            workspace_id=node.workspace_id,
+            memory_id=node.unique_id,
+            memory_type=metadata.pop("memory_type"),
+            when_to_use=node.content,
+            content=metadata.pop("content"),
+            score=metadata.pop("score"),
+            time_created=metadata.pop("time_created"),
+            time_modified=metadata.pop("time_modified"),
+            author=metadata.pop("author"),
+            metadata=metadata.pop("metadata", {}),
+        )
+
 
 class PersonalMemory(BaseMemory):
     """Memory type for storing personal information and user preferences.

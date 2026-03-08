@@ -36,8 +36,6 @@ class RewriteMemoryOp(BaseAsyncOp):
         Stores the rewritten context in the response answer field.
         """
         memory_list: List[BaseMemory] = self.context.response.metadata["memory_list"]
-        memory_contents = "\n\n".join([item.content for item in memory_list])
-        logger.info(f"Retrieved memory_list:\n{memory_contents}")
         query: str = self.context.query
         messages: List[Message] = [Message(**x) if isinstance(x, dict) else x for x in self.context.get("messages", [])]
 
@@ -70,7 +68,6 @@ class RewriteMemoryOp(BaseAsyncOp):
             return ""
 
         try:
-            logger.info("memories")
             # Format retrieved memories
             formatted_memories = self._format_memories_for_context(memories)
 

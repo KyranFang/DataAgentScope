@@ -16,10 +16,9 @@ async def log_thought(
 
     *** CRITICAL USAGE PROTOCOL ***
     1. You can call this tool `log_thought` to articulate your pipeline plan.
-       and reasoning steps BEFORE you call any other functional tools
-       (like `execute_python_code` or `terminate`).
+       and reasoning steps BEFORE you writing codes
+       (like `execute_python_code`).
     2. Do NOT execute code directly without logging your thought first.
-    3. Use this to break down complex problems into steps.
 
     Args:
         thought (`str`):

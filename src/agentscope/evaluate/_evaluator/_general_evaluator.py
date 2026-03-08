@@ -155,19 +155,25 @@ class GeneralEvaluator(EvaluatorBase):
                     )
 
                     if self.on_task_all_repeats_done:
-                        sol_res = self.storage.get_solution_result(task.id, str(repeat_id))
-                        eval_res = []
-                        for metric in task.metrics:
-                            if self.storage.evaluation_result_exists(task.id, str(repeat_id), metric.name):
-                                eval_res.append(
-                                    self.storage.get_evaluation_result(task.id, str(repeat_id), metric.name)
-                                )
-                        
-                        task_results_buffer.append({
-                            "repeat_id": str(repeat_id),
-                            "solution": sol_res,
-                            "evaluation": eval_res
-                        })
+                        if self.storage.solution_result_exists(task.id, str(repeat_id)):
+                            sol_res = self.storage.get_solution_result(task.id, str(repeat_id))
+                            eval_res = []
+                            for metric in task.metrics:
+                                if self.storage.evaluation_result_exists(task.id, str(repeat_id), metric.name):
+                                    eval_res.append(
+                                        self.storage.get_evaluation_result(task.id, str(repeat_id), metric.name)
+                                    )
+                            
+                            task_results_buffer.append({
+                                "repeat_id": str(repeat_id),
+                                "solution": sol_res,
+                                "evaluation": eval_res
+                            })
+                        else:
+                            logger.warning(
+                                f"Solution for task {task.id} (repeat {repeat_id}) "
+                                "does not exist. Skipping results buffer."
+                            )
 
                 if self.on_task_all_repeats_done:
                     await self.on_task_all_repeats_done(task, task_results_buffer)

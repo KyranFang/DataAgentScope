@@ -45,7 +45,7 @@ flow:
         required: false
 
   summary_reasoningbank_memory:
-    flow_content: TrajectoryPreprocessOp(success_threshold=1.0) >> (ReasoningbankFailureExtractionOp()|ReasoningbankSuccessExtractionOp()) >> UpdateVectorStoreOp()
+    flow_content: TrajectoryPreprocessOp(success_threshold=1.0) >> (ReasoningbankFailureExtractionOp()|ReasoningbankSuccessExtractionOp()) >> MemoryValidationOp(validation_threshold=0.5, memory_type="reasoningbank") >> UpdateVectorStoreOp()
     description: "Summarizes conversation trajectories or messages into structured memory representations for long-term storage"
     input_schema:
       trajectories:

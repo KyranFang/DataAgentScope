@@ -7,7 +7,6 @@ reasoningbank_failure_step_task_memory_prompt: |
 
   ## Important notes
   - You must first reflect and think why the trajectory failed, and then summarize what lessons you have learned or strategies to prevent the failure in the future.
-  - You can extract at most {self.max_items} memory items from the trajectory.
   - You must not repeat similar or overlapping items.
   - Do not mention specific websites, queries, or string contents, but rather focus on the generalizable insights.
 

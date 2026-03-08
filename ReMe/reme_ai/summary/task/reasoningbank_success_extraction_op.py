@@ -13,7 +13,7 @@ from flowllm.core.schema import Message as FlowMessage
 from loguru import logger
 
 from reme_ai.schema import Message, Trajectory
-from reme_ai.schema.memory import BaseMemory, TaskMemory
+from reme_ai.schema.memory import BaseMemory, ReasoningbankMemory
 from reme_ai.utils.op_utils import merge_messages_content, parse_json_experience_response, get_trajectory_context
 
 
@@ -38,31 +38,31 @@ class ReasoningbankSuccessExtractionOp(BaseAsyncOp):
 
         logger.info(f"Extracting task memories from {len(success_trajectories)} successful trajectories")
 
-        success_task_memories = []
+        success_reasoningbank_memories = []
 
         # Process trajectories
         for trajectory in success_trajectories:
             if "segments" in trajectory.metadata:
                 # Process segmented step sequences
                 for segment in trajectory.metadata["segments"]:
-                    task_memories = await self._extract_success_task_memory_from_steps(segment, trajectory)
-                    success_task_memories.extend(task_memories)
+                    reasoningbank_memories = await self._extract_success_task_memory_from_steps(segment, trajectory)
+                    success_reasoningbank_memories.extend(reasoningbank_memories)
             else:
                 # Process entire trajectory
-                task_memories = await self._extract_success_task_memory_from_steps(trajectory.messages, trajectory)
-                success_task_memories.extend(task_memories)
+                reasoningbank_memories = await self._extract_success_task_memory_from_steps(trajectory.messages, trajectory)
+                success_reasoningbank_memories.extend(reasoningbank_memories)
 
-        logger.info(f"Extracted {len(success_task_memories)} success task memories")
+        logger.info(f"Extracted {len(success_reasoningbank_memories)} reasoningbank memories")
 
-        # Add task memories to context
-        self.context.success_task_memories = success_task_memories
+        # Add reasoningbank memories to context
+        self.context.success_reasoningbank_memories = success_reasoningbank_memories
 
     async def _extract_success_task_memory_from_steps(
         self,
         steps: List[Message],
         trajectory: Trajectory,
     ) -> List[BaseMemory]:
-        """Extract task memory from successful step sequences"""
+        """Extract reasoningbank memory from successful step sequences"""
         step_content = merge_messages_content(steps)
         context = get_trajectory_context(trajectory, steps)
 
@@ -79,7 +79,7 @@ class ReasoningbankSuccessExtractionOp(BaseAsyncOp):
             task_memories = []
 
             for tm_data in task_memories_data:
-                task_memory = TaskMemory(
+                task_memory = ReasoningbankMemory(
                     workspace_id=self.context.get("workspace_id", ""),
                     when_to_use=tm_data.get("when_to_use", tm_data.get("condition", "")),
                     content=tm_data.get("experience", ""),

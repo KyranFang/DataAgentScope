@@ -13,7 +13,7 @@ from flowllm.core.schema import Message as FlowMessage
 from loguru import logger
 
 from reme_ai.schema import Message, Trajectory
-from reme_ai.schema.memory import BaseMemory, TaskMemory
+from reme_ai.schema.memory import BaseMemory, ReasoningbankMemory
 from reme_ai.utils.op_utils import merge_messages_content, parse_json_experience_response, get_trajectory_context
 
 
@@ -38,7 +38,7 @@ class ReasoningbankFailureExtractionOp(BaseAsyncOp):
 
         logger.info(f"Extracting task memories from {len(failure_trajectories)} failed trajectories")
 
-        failure_task_memories = []
+        failure_reasoningbank_memories = []
 
         # Process trajectories
         for trajectory in failure_trajectories:
@@ -46,23 +46,23 @@ class ReasoningbankFailureExtractionOp(BaseAsyncOp):
                 # Process segmented step sequences
                 for segment in trajectory.segments:
                     task_memories = await self._extract_failure_task_memory_from_steps(segment, trajectory)
-                    failure_task_memories.extend(task_memories)
+                    failure_reasoningbank_memories.extend(task_memories)
             else:
                 # Process entire trajectory
                 task_memories = await self._extract_failure_task_memory_from_steps(trajectory.messages, trajectory)
-                failure_task_memories.extend(task_memories)
+                failure_reasoningbank_memories.extend(task_memories)
 
-        logger.info(f"Extracted {len(failure_task_memories)} failure task memories")
+        logger.info(f"Extracted {len(failure_reasoningbank_memories)} failure reasoningbank memories")
     
         # Add task memories to context
-        self.context.failure_task_memories = failure_task_memories
+        self.context.failure_reasoningbank_memories = failure_reasoningbank_memories
 
     async def _extract_failure_task_memory_from_steps(
         self,
         steps: List[Message],
         trajectory: Trajectory,
     ) -> List[BaseMemory]:
-        """Extract task memory from failed step sequences"""
+        """Extract reasoningbank memory from failed step sequences"""
         step_content = merge_messages_content(steps)
         context = get_trajectory_context(trajectory, steps)
 
@@ -79,7 +79,7 @@ class ReasoningbankFailureExtractionOp(BaseAsyncOp):
             task_memories = []
 
             for tm_data in task_memories_data:
-                task_memory = TaskMemory(
+                task_memory = ReasoningbankMemory(
                     workspace_id=self.context.get("workspace_id", ""),
                     when_to_use=tm_data.get("when_to_use", tm_data.get("condition", "")),
                     content=tm_data.get("experience", ""),
@@ -87,7 +87,6 @@ class ReasoningbankFailureExtractionOp(BaseAsyncOp):
                     metadata=tm_data,
                 )
                 task_memories.append(task_memory)
-
             return task_memories
 
         return await self.llm.achat(

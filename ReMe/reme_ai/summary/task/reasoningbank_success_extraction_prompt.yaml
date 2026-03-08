@@ -1,4 +1,4 @@
-success_step_task_memory_prompt: |
+reasoningbank_success_step_task_memory_prompt: |
   You are an expert in data analysis. You will be given a user query, the corresponding trajectories that represents how an agent successfully accomplished the task.
   ## Guidelines
   You need to extract and summarize useful insights in the format of memory items based on the agent's successful trajectory.
